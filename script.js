@@ -9,7 +9,7 @@ const prefersDark = window.matchMedia('(prefers-color-scheme: dark)');
 const currentTheme = () => root.dataset.theme || (prefersDark.matches ? 'dark' : 'light');
 const syncThemeColor = () => {
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.content = currentTheme() === 'dark' ? '#0f1115' : '#f7f6f2';
+  if (meta) meta.content = currentTheme() === 'dark' ? '#160c26' : '#cbbbe0';
 };
 syncThemeColor();
 if (themeBtn) {
@@ -37,8 +37,62 @@ if (toggle && nav) {
   document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
 }
 
-// topbar shadow + scroll progress
-const topbar = document.querySelector('.topbar');
+// menubar clock
+const clock = document.querySelector('.clock');
+if (clock) {
+  const tick = () => {
+    clock.textContent = new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+  };
+  tick();
+  setInterval(tick, 15000);
+}
+
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// typewriter in the hero input
+const typed = document.querySelector('.typed');
+if (typed && !reduceMotion) {
+  const words = typed.dataset.words.split('|');
+  let w = 0, i = words[0].length, deleting = true;
+  const step = () => {
+    const word = words[w];
+    i += deleting ? -1 : 1;
+    typed.textContent = word.slice(0, i);
+    let delay = deleting ? 40 : 85;
+    if (deleting && i === 0) { deleting = false; w = (w + 1) % words.length; delay = 300; }
+    else if (!deleting && i === words[w].length) { deleting = true; delay = 2200; }
+    setTimeout(step, delay);
+  };
+  setTimeout(step, 2600);
+}
+
+// draggable hero windows (desktop pointers only)
+let zTop = 10;
+if (window.matchMedia('(pointer: fine) and (min-width: 981px)').matches) {
+  document.querySelectorAll('[data-drag]').forEach(win => {
+    const bar = win.querySelector('.win-bar');
+    let x = 0, y = 0, sx = 0, sy = 0;
+    win.addEventListener('pointerdown', () => { win.style.zIndex = ++zTop; });
+    bar.addEventListener('pointerdown', e => {
+      if (e.button !== 0) return;
+      sx = e.clientX - x; sy = e.clientY - y;
+      bar.setPointerCapture(e.pointerId);
+      win.classList.add('dragging');
+      win.style.animation = 'none';
+    });
+    bar.addEventListener('pointermove', e => {
+      if (!win.classList.contains('dragging')) return;
+      x = e.clientX - sx; y = e.clientY - sy;
+      win.style.transform = `translate(${x}px, ${y}px)`;
+    });
+    const stop = () => win.classList.remove('dragging');
+    bar.addEventListener('pointerup', stop);
+    bar.addEventListener('pointercancel', stop);
+  });
+}
+
+// menubar shadow + scroll progress
+const topbar = document.querySelector('.menubar');
 const progress = document.querySelector('.progress');
 const onScroll = () => {
   const y = window.scrollY;
